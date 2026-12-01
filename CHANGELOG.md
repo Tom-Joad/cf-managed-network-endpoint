@@ -5,6 +5,18 @@ All notable changes to this project are listed here. Versions follow
 upgrading (a changed volume, a renamed setting) only comes with a new major
 version.
 
+## [1.1.5] - 2026-12-01
+
+### Security
+- Security updates of the distribution packages, picked up by rebuilding the image:
+  - `busybox` 1.37.0-r32 (CVE-2026-140044)
+  - `libcrypto3` 3.5.9-r2 (CVE-2026-124709)
+  - `libssl3` 3.5.10-r0 (CVE-2026-107494, CVE-2026-120666, CVE-2026-121482, CVE-2026-84785, CVE-2026-84786)
+  - `libssl3` 3.5.9-r2 (CVE-2026-124709)
+  - `nginx` 1.30.8-r1
+  - `openssl` 3.5.10-r0 (CVE-2026-107494, CVE-2026-120666, CVE-2026-121482, CVE-2026-84785, CVE-2026-84786)
+  - `openssl` 3.5.9-r2 (CVE-2026-124709)
+
 ## [1.1.4] - 2026-11-28
 
 ### Changed
@@ -214,6 +226,7 @@ you have in Cloudflare.
 - Images with SBOM and provenance, scanned with Trivy, signed with cosign.
 - `SECURITY.md`, issue templates, Dependabot for Docker and GitHub Actions.
 
+[1.1.5]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.1...v1.1.2
