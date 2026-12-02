@@ -5,3 +5,7 @@ __pycache__/
 
 # Claude Code's local settings: approved commands can hold tokens
 .claude/settings.local.json
+
+# Local data and secrets (docker compose writes the TLS key to ./config)
+/config/
+.env
