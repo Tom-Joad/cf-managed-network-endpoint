@@ -5,7 +5,7 @@ All notable changes to this project are listed here. Versions follow
 upgrading (a changed volume, a renamed setting) only comes with a new major
 version.
 
-## [Unreleased]
+## [1.1.6] - 2026-12-03
 
 ### Changed
 - Rebuilt on the newest digest of the 3.24 Alpine nginx base image.
@@ -231,6 +231,7 @@ you have in Cloudflare.
 - Images with SBOM and provenance, scanned with Trivy, signed with cosign.
 - `SECURITY.md`, issue templates, Dependabot for Docker and GitHub Actions.
 
+[1.1.6]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.2...v1.1.3
