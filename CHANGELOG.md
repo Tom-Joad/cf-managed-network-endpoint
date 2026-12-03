@@ -5,6 +5,11 @@ All notable changes to this project are listed here. Versions follow
 upgrading (a changed volume, a renamed setting) only comes with a new major
 version.
 
+## [Unreleased]
+
+### Changed
+- Rebuilt on the newest digest of the 3.24 Alpine nginx base image.
+
 ## [1.1.5] - 2026-12-01
 
 ### Security

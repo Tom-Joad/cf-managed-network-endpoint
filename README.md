@@ -45,6 +45,7 @@ Multi-arch images; Docker pulls the matching one.
 | Tag | Meaning |
 | --- | --- |
 | `latest` | Latest release |
+| `X.Y` | Latest patch release of a minor version |
 | `X.Y.Z` | A specific release |
 | `sha-…` | A specific build |
 
@@ -69,6 +70,11 @@ services:
       - ./config:/config
     security_opt:
       - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 ```
 
 For `docker run` and Unraid see [Deployment on Unraid](#deployment-on-unraid).
