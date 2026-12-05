@@ -1,8 +1,8 @@
 # cf-managed-network-endpoint
 
-TLS endpoint for **Cloudflare Zero Trust "Managed Networks"**.
+TLS endpoint for Cloudflare Zero Trust "Managed Networks".
 
-The container serves a self-signed TLS certificate on port **6443**. The
+The container serves a self-signed TLS certificate on port 6443. The
 Cloudflare WARP client (Cloudflare One client) connects to it and compares the
 certificate's SHA-256 fingerprint to detect whether a device is on your home
 network. There is no application logic: the HTTP answer (`200`, plain text)
@@ -11,16 +11,16 @@ does not matter, only the TLS handshake does.
 Built on [linuxserver.io's `baseimage-alpine-nginx`](https://github.com/linuxserver/docker-baseimage-alpine-nginx)
 (s6-overlay, non-root `abc` user, docker mods).
 
-## ⚠️ Fingerprint stability (the important part)
+## Fingerprint stability
 
-Network detection breaks **silently** when the fingerprint changes. Therefore:
+Network detection breaks silently when the fingerprint changes. Therefore:
 
-- The certificate is **not** baked into the image and **not** regenerated at
+- The certificate is not baked into the image and not regenerated at
   every start.
 - On start, an init step looks for `cert.crt` and `cert.key` in `/config/keys`.
-  If both exist, they are used. If neither exists, a pair is created **once**
+  If both exist, they are used. If neither exists, a pair is created once
   (RSA 2048, 3650 days, `CN=managed-network.internal`).
-- `/config` must be a **persistent volume**. As long as it survives, the
+- `/config` must be a persistent volume. As long as it survives, the
   fingerprint survives restarts, image rebuilds and updates.
 - **Never delete the volume.** The next start would create a new certificate
   with a new fingerprint, and Cloudflare would need the new value. Include the
@@ -155,13 +155,13 @@ networks" and VLANs not set up) Unraid shows the network as "none" and the
 container has no connectivity. Pick your VLAN interface (`br0.<VLAN-ID>`) or
 bridge in the container's *Network Type* before the first start.
 
-**Option A — Unraid template:** copy
+**Option A, Unraid template:** copy
 [unraid/cf-managed-network-endpoint.xml](unraid/cf-managed-network-endpoint.xml)
 to `/boot/config/plugins/dockerMan/templates-user/`, then *Add Container* →
 choose the template and set the static IP under "Fixed IP address". Unraid
 manages restarts itself; don't add `--restart` to Extra Parameters.
 
-**Option B — docker run:**
+**Option B, docker run:**
 
 ```sh
 docker run -d \

@@ -5,6 +5,11 @@ All notable changes to this project are listed here. Versions follow
 upgrading (a changed volume, a renamed setting) only comes with a new major
 version.
 
+## [Unreleased]
+
+### Docs
+- Plainer wording in the README.
+
 ## [1.1.7] - 2026-12-04
 
 ### Changed
