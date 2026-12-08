@@ -5,10 +5,14 @@ All notable changes to this project are listed here. Versions follow
 upgrading (a changed volume, a renamed setting) only comes with a new major
 version.
 
-## [Unreleased]
+## [1.1.8] - 2026-12-08
 
 ### Docs
 - Plainer wording in the README.
+
+### Changed
+- Updated distribution packages, picked up by rebuilding the image:
+  - `nginx` 1.30.8-r2
 
 ## [1.1.7] - 2026-12-04
 
@@ -245,6 +249,7 @@ you have in Cloudflare.
 - Images with SBOM and provenance, scanned with Trivy, signed with cosign.
 - `SECURITY.md`, issue templates, Dependabot for Docker and GitHub Actions.
 
+[1.1.8]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.7...v1.1.8
 [1.1.7]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.6...v1.1.7
 [1.1.6]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.4...v1.1.5
