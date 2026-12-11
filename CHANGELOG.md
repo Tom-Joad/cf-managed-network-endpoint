@@ -5,6 +5,12 @@ All notable changes to this project are listed here. Versions follow
 upgrading (a changed volume, a renamed setting) only comes with a new major
 version.
 
+## [1.1.9] - 2026-12-11
+
+### Security
+- Security updates of the distribution packages, picked up by rebuilding the image:
+  - `nginx` 1.30.9-r0 (CVE-2026-137663, CVE-2026-141128, CVE-2026-141132, CVE-2026-141133, CVE-2026-141135, CVE-2026-141138)
+
 ## [1.1.8] - 2026-12-08
 
 ### Docs
@@ -249,6 +255,7 @@ you have in Cloudflare.
 - Images with SBOM and provenance, scanned with Trivy, signed with cosign.
 - `SECURITY.md`, issue templates, Dependabot for Docker and GitHub Actions.
 
+[1.1.9]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.8...v1.1.9
 [1.1.8]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.7...v1.1.8
 [1.1.7]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.6...v1.1.7
 [1.1.6]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.5...v1.1.6
