@@ -1,7 +1,7 @@
 # linuxserver.io's Alpine 3.24 + nginx base: s6-overlay, PUID/PGID/UMASK/TZ,
 # the abc user and docker mods, as in every linuxserver.io container.
 # Pinned by digest (a multi-arch index); Dependabot proposes new digests.
-FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.24@sha256:02e0694a34641d0015b557746a83a731c8f190fe0ba013d7e338d34801f4e5a0
+FROM ghcr.io/linuxserver/baseimage-alpine-nginx:3.24@sha256:d72df6c8468c0ac9bfb19114dcc6e5129ff6a32dd713536bb75199d427e2d955
 
 # image.source is what makes a GHCR package inherit the repository's
 # visibility instead of staying private on its own.
