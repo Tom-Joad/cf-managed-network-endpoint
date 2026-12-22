@@ -74,6 +74,15 @@ logged_fp() {
 
 in_log() { local out; out=$(docker logs "$NAME" 2>&1); grep -qE -- "$1" <<<"$out"; }
 
+# Starts the image with arguments under which it must stop by itself.
+start_fails() { # extra docker args
+    docker rm -f "$NAME" >/dev/null 2>&1 || true
+    docker run -d --name "$NAME" -e PUID="$PUID" -e PGID="$PGID" "$@" "$IMAGE" >/dev/null \
+        || fail "docker run failed"
+    wait_exited
+    [[ $(docker inspect -f '{{.State.Status}}' "$NAME") != running ]] || fail "the container started"
+}
+
 mkdir -p "$WORK/config"
 
 echo "== first start: certificate is created"
@@ -205,5 +214,18 @@ start -v "$WORK/config5:/config"
 in_log 'Finishing an interrupted start' || fail "no message about the interrupted start"
 [[ -z $(find "$WORK/config5/log/nginx" -type l) ]] || fail "the links of 1.0.13 were not removed"
 [[ $(docker exec "$NAME" stat -c '%U %a' /dev/null) == "root 666" ]] || fail "/dev/null ownership or mode changed after an upgrade"
+
+echo "== links to missing files are no first start: no new pair"
+mkdir -p "$WORK/config6/keys" "$WORK/config7" "$WORK/deadold"
+ln -s /missing/cert.crt "$WORK/config6/keys/cert.crt"
+ln -s /missing/cert.key "$WORK/config6/keys/cert.key"
+start_fails -v "$WORK/config6:/config"
+in_log 'in /config/keys is a link to a missing file' || fail "no error about the dead links"
+[[ -L $WORK/config6/keys/cert.key ]] || fail "the link was replaced"
+ln -s /missing/cert.pem "$WORK/deadold/cert.pem"
+ln -s /missing/key.pem "$WORK/deadold/key.pem"
+start_fails -v "$WORK/config7:/config" -v "$WORK/deadold:/certs:ro"
+in_log 'in /certs is a link to a missing file' || fail "no error about the dead links in /certs"
+[[ ! -e $WORK/config7/keys/cert.key ]] || fail "a key was created"
 
 echo "OK"

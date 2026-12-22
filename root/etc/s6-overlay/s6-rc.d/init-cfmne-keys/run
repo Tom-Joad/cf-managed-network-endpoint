@@ -34,6 +34,10 @@ same_pair() {
     [[ -n ${pub} && ${pub} == "$(openssl pkey -in "$2" -pubout 2>/dev/null)" ]]
 }
 
+# True when something is at that path, also a link to a missing file: that is
+# a volume that isn't mounted, not a first start.
+present() { [[ -e $1 || -L $1 ]]; }
+
 # nginx logs errors to stderr (the container log), not to files in /config
 # that nothing rotates. The access log is dropped: WARP clients only do the TLS
 # handshake, so it would hold nothing but the health check's request every 30 s.
@@ -63,7 +67,7 @@ mkdir -p "${KEYS}" || die "could not create ${KEYS}"
 # is in place and the new certificate is still here, the move is finished below.
 NEW_CRT="${KEYS}/.cfmne-new.crt"
 NEW_KEY="${KEYS}/.cfmne-new.key"
-if [[ -f ${KEY} && ! -e ${CERT} && -s ${NEW_CRT} ]] && same_pair "${NEW_CRT}" "${KEY}"; then
+if [[ -f ${KEY} && -s ${NEW_CRT} ]] && ! present "${CERT}" && same_pair "${NEW_CRT}" "${KEY}"; then
     log "Finishing an interrupted start: moving the new certificate into place"
     mv -f "${NEW_CRT}" "${CERT}" || die "could not move ${NEW_CRT} to ${CERT}"
 fi
@@ -90,9 +94,13 @@ if [[ -f ${CERT} && -f ${KEY} ]]; then
             warn "To use the one from ${OLD} instead, see \"Switching to another certificate\" in the README."
         fi
     fi
-elif [[ -f ${CERT} || -f ${KEY} ]]; then
-    [[ -f ${CERT} ]] && MISSING=cert.key || MISSING=cert.crt
-    log "ERROR: ${KEYS} holds only one of cert.crt/cert.key (${MISSING} is missing)." >&2
+elif present "${CERT}" || present "${KEY}"; then
+    if ! present "${CERT}" || ! present "${KEY}"; then
+        present "${CERT}" && MISSING=cert.key || MISSING=cert.crt
+        log "ERROR: ${KEYS} holds only one of cert.crt/cert.key (${MISSING} is missing)." >&2
+    else
+        log "ERROR: cert.crt or cert.key in ${KEYS} is a link to a missing file or not a file." >&2
+    fi
     log "Check the volume or restore it from backup. No new certificate is" >&2
     log "created on purpose: it would change the fingerprint. To accept a new" >&2
     log "fingerprint, delete the remaining file and start again." >&2
@@ -102,8 +110,12 @@ elif [[ -f ${OLD}/cert.pem && -f ${OLD}/key.pem ]]; then
     cp "${OLD}/cert.pem" "${NEW_CRT}" || die "could not copy ${OLD}/cert.pem to ${NEW_CRT}"
     cp "${OLD}/key.pem" "${NEW_KEY}" || die "could not copy ${OLD}/key.pem to ${NEW_KEY}"
     install_pair
-elif [[ -f ${OLD}/cert.pem || -f ${OLD}/key.pem ]]; then
-    log "ERROR: ${OLD} holds only one of cert.pem/key.pem." >&2
+elif present "${OLD}/cert.pem" || present "${OLD}/key.pem"; then
+    if ! present "${OLD}/cert.pem" || ! present "${OLD}/key.pem"; then
+        log "ERROR: ${OLD} holds only one of cert.pem/key.pem." >&2
+    else
+        log "ERROR: cert.pem or key.pem in ${OLD} is a link to a missing file or not a file." >&2
+    fi
     log "Check the volume or restore it from backup. No new certificate is" >&2
     log "created on purpose: it would change the fingerprint." >&2
     exit 1

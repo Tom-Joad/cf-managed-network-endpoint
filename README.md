@@ -25,8 +25,8 @@ Network detection breaks silently when the fingerprint changes. Therefore:
 - **Never delete the volume.** The next start would create a new certificate
   with a new fingerprint, and Cloudflare would need the new value. Include the
   appdata folder in your backups.
-- If only *one* of the two files exists, the container aborts with an error
-  instead of silently creating a new pair.
+- If only *one* of the two files exists, or they are links to missing files,
+  the container aborts with an error instead of silently creating a new pair.
 - New files are written under temporary names and moved into place, so a start
   that is stopped half-way never leaves half a pair.
 - The health check verifies that nginx serves the certificate in
