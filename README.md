@@ -210,7 +210,7 @@ A new certificate means a new fingerprint, which you enter in Cloudflare.
 1. Stop the container.
 2. In `/config/keys`, delete `cert.crt` and `cert.key` (or move them away as a
    backup). To use your own pair, put it there as `cert.crt` and `cert.key`
-   instead. To use an old pair from `/certs`, keep `/certs` mounted.
+   (PEM format) instead. To use an old pair from `/certs`, keep `/certs` mounted.
 3. Start the container. With nothing in `/config/keys` it takes over `/certs`
    or creates a new pair. Read the fingerprint from the log and update the
    managed network in Cloudflare.

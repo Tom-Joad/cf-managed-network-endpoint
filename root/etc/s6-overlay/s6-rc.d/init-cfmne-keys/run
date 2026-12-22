@@ -27,11 +27,12 @@ die() {
 
 fp_of() { openssl x509 -in "$1" -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2; }
 
-# True when the key belongs to the certificate (same public key).
+# True when the key belongs to the certificate (same public key). Both must be
+# PEM: openssl reads DER as well, nginx doesn't.
 same_pair() {
     local pub
-    pub=$(openssl x509 -in "$1" -noout -pubkey 2>/dev/null) || return 1
-    [[ -n ${pub} && ${pub} == "$(openssl pkey -in "$2" -pubout 2>/dev/null)" ]]
+    pub=$(openssl x509 -inform PEM -in "$1" -noout -pubkey 2>/dev/null) || return 1
+    [[ -n ${pub} && ${pub} == "$(openssl pkey -inform PEM -in "$2" -pubout 2>/dev/null)" ]]
 }
 
 # True when something is at that path, also a link to a missing file: that is
@@ -75,7 +76,7 @@ rm -f "${NEW_CRT}" "${NEW_KEY}"
 
 # Moves a complete, matching pair from the temporary names into place.
 install_pair() {
-    same_pair "${NEW_CRT}" "${NEW_KEY}" || die "the new certificate and key do not belong together"
+    same_pair "${NEW_CRT}" "${NEW_KEY}" || die "the new certificate and key do not belong together or are not PEM files"
     mv -f "${NEW_KEY}" "${KEY}" || die "could not move the key to ${KEY}"
     mv -f "${NEW_CRT}" "${CERT}" || die "could not move the certificate to ${CERT}"
 }
@@ -137,7 +138,7 @@ fi
 # The pair must exist now, however it got here (a failed cp or openssl may
 # leave half of it or nothing).
 [[ -s ${CERT} && -s ${KEY} ]] || die "could not create the key pair in ${KEYS}: cert.crt or cert.key is missing or empty"
-same_pair "${CERT}" "${KEY}" || die "${KEY} does not belong to ${CERT}: nginx would not start with them"
+same_pair "${CERT}" "${KEY}" || die "${KEY} does not belong to ${CERT} or one of them is not a PEM file: nginx would not start with them"
 
 # nginx reads the pair as root, so a read-only mount or a share without Unix
 # permissions is no reason to stop.

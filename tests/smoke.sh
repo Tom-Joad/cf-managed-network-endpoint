@@ -239,4 +239,12 @@ start -v "$WORK/config9:/config" -v "$WORK/config2/keys:/config/keys:ro"
 [[ $(served_fp) == "$OLD_FP" ]] || fail "the read-only pair is not served"
 in_log 'WARNING: could not set the owner and mode' || fail "no warning about the read-only pair"
 
+echo "== DER files stop the start with a message about PEM and stay untouched"
+mkdir -p "$WORK/config10/keys"
+openssl x509 -in "$WORK/old/cert.pem" -outform DER -out "$WORK/config10/keys/cert.crt"
+openssl pkey -in "$WORK/old/key.pem" -outform DER -out "$WORK/config10/keys/cert.key"
+start_fails -v "$WORK/config10:/config"
+in_log 'is not a PEM file' || fail "no error about the DER files"
+openssl x509 -in "$WORK/old/cert.pem" -outform DER | cmp -s - "$WORK/config10/keys/cert.crt" || fail "the certificate was changed"
+
 echo "OK"
