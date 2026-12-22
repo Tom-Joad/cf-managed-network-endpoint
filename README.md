@@ -256,9 +256,9 @@ docker logs cfmne-test                       # fingerprint
 CI ([.github/workflows/build-and-push.yml](.github/workflows/build-and-push.yml))
 runs the smoke test and `gitleaks` on every push and pull request. For `v*`
 tags it builds a multi-arch image (`linux/amd64`, `linux/arm64`) with SBOM and
-provenance, scans it with Trivy, signs it with cosign and pushes it to
-`ghcr.io/tom-joad/cf-managed-network-endpoint` (tags: `latest`, `sha-…`,
-semver).
+provenance, pushes it to `ghcr.io/tom-joad/cf-managed-network-endpoint` (tags:
+`latest`, `sha-…`, semver), signs it with cosign and scans it with Trivy
+(report only). A manual run on `main` publishes `sha-…` only.
 
 See [SECURITY.md](SECURITY.md) to report a vulnerability and
 [CHANGELOG.md](CHANGELOG.md) for changes.

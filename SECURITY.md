@@ -29,8 +29,9 @@ can't be removed in a child image); nothing listens there.
 
 ## Supply chain
 
-Images are built by GitHub Actions from version tags only. Third-party
-actions are pinned to commit SHAs. The repository is scanned with
+Images are built by GitHub Actions: releases from version tags, and a manual
+run of the workflow on `main` publishes a `sha-…` tag only. Third-party actions
+are pinned to commit SHAs. The repository is scanned with
 `gitleaks`, and the container is smoke-tested on every push. Images are
 scanned with Trivy and signed keylessly with cosign. To verify an image:
 
