@@ -109,7 +109,8 @@ elif present "${CERT}" || present "${KEY}"; then
 elif [[ -f ${OLD}/cert.pem && -f ${OLD}/key.pem ]]; then
     log "Taking over the certificate from ${OLD} (same fingerprint as before)"
     cp "${OLD}/cert.pem" "${NEW_CRT}" || die "could not copy ${OLD}/cert.pem to ${NEW_CRT}"
-    cp "${OLD}/key.pem" "${NEW_KEY}" || die "could not copy ${OLD}/key.pem to ${NEW_KEY}"
+    # The copy must not be readable by others, not even until the chmod below.
+    (umask 077 && cp "${OLD}/key.pem" "${NEW_KEY}") || die "could not copy ${OLD}/key.pem to ${NEW_KEY}"
     install_pair
 elif present "${OLD}/cert.pem" || present "${OLD}/key.pem"; then
     if ! present "${OLD}/cert.pem" || ! present "${OLD}/key.pem"; then
