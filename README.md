@@ -153,7 +153,9 @@ file as in Option A.
 without a `br0` bridge (other interface names, or "Host access to custom
 networks" and VLANs not set up) Unraid shows the network as "none" and the
 container has no connectivity. Pick your VLAN interface (`br0.<VLAN-ID>`) or
-bridge in the container's *Network Type* before the first start.
+bridge in the container's *Network Type* before the first start. With bridge
+the endpoint is reached at the IP of the Unraid host; the template publishes
+port 6443 for that.
 
 **Option A, Unraid template:** copy
 [unraid/cf-managed-network-endpoint.xml](unraid/cf-managed-network-endpoint.xml)
