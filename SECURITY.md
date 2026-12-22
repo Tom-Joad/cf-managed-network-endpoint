@@ -37,6 +37,6 @@ scanned with Trivy and signed keylessly with cosign. To verify an image:
 
 ```bash
 cosign verify ghcr.io/tom-joad/cf-managed-network-endpoint:latest \
-  --certificate-identity-regexp 'https://github.com/Tom-Joad/cf-managed-network-endpoint/' \
+  --certificate-identity-regexp '^https://github.com/Tom-Joad/cf-managed-network-endpoint/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
