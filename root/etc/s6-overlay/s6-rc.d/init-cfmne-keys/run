@@ -41,7 +41,7 @@ present() { [[ -e $1 || -L $1 ]]; }
 
 # nginx logs errors to stderr (the container log), not to files in /config
 # that nothing rotates. The access log is dropped: WARP clients only do the TLS
-# handshake, so it would hold nothing but the health check's request every 30 s.
+# handshake, as the health check does, so there is nothing to log.
 # The directives are changed in nginx.conf itself. Links from the log files to
 # /dev/null and /dev/stderr (version 1.0.13) don't work: the base image's
 # `lsiown -R /config/log` follows them and hands /dev/null to abc.

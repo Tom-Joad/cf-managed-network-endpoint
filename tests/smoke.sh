@@ -128,6 +128,13 @@ docker exec "$NAME" sh -c 'openssl req -x509 -newkey rsa:2048 -nodes -days 1 -su
 if docker exec "$NAME" /usr/local/bin/cfmne-healthcheck 2>/dev/null; then fail "health check ignores a certificate that differs from the one served"; fi
 docker exec "$NAME" cp /tmp/cert.orig /config/keys/cert.crt
 docker exec "$NAME" /usr/local/bin/cfmne-healthcheck || fail "health check fails after restoring the certificate"
+docker exec "$NAME" sed -i 's/return 200/return 404/' /config/nginx/site-confs/default.conf
+docker restart "$NAME" >/dev/null
+read_port
+[[ $(served_fp) == "$FP" ]] || fail "not serving after the change of the answer"
+docker exec "$NAME" /usr/local/bin/cfmne-healthcheck || fail "health check fails when the HTTP answer was changed"
+docker exec "$NAME" sed -i 's/return 404/return 200/' /config/nginx/site-confs/default.conf
+
 echo "== restart keeps the fingerprint"
 docker restart "$NAME" >/dev/null
 read_port
