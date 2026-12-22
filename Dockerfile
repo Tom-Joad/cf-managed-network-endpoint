@@ -17,8 +17,11 @@ ENV CFMNE_VERSION="${VERSION}"
 # openssl: certificate and fingerprint; curl: health check. Don't rely on the
 # base image shipping both. The upgrade picks up Alpine security fixes newer
 # than the pinned base image (e.g. pcre2 for nginx). The site is plain nginx,
-# so the base image's PHP goes: no PHP flaw can reach this container.
+# so the base image's PHP goes: no PHP flaw can reach this container. The
+# base image deletes nginx's default site on port 80; an nginx upgrade could
+# bring it back.
 RUN apk upgrade --no-cache \
+ && rm -f /etc/nginx/http.d/default.conf \
  && apk add --no-cache openssl curl \
  && apk del --no-cache $(grep '^php' /etc/apk/world) $(apk info | grep '^php')
 

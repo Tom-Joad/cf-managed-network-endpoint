@@ -112,7 +112,7 @@ docker exec "$NAME" grep -qE '^\s*access_log\s+off;' /config/nginx/nginx.conf ||
 [[ -z $(docker exec "$NAME" find /config/log/nginx -type l) ]] || fail "links in /config/log/nginx"
 [[ $(docker exec "$NAME" stat -c '%U %a' /dev/null) == "root 666" ]] || fail "/dev/null ownership or mode changed"
 # Only 6443 listens (the image declares 80/443 as inherited EXPOSE metadata).
-if docker exec "$NAME" curl -sk --max-time 3 https://127.0.0.1:80/ >/dev/null 2>&1; then fail "80 answers"; fi
+if docker exec "$NAME" curl -s --max-time 3 http://127.0.0.1:80/ >/dev/null 2>&1; then fail "80 answers"; fi
 # No PHP leftovers from the base image's init step.
 [[ -z $(docker exec "$NAME" find /config/php -type f 2>/dev/null) ]] || fail "PHP files were created in /config/php"
 # The init messages carry timestamps and the certificate's end date is logged.
