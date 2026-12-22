@@ -307,6 +307,7 @@ you have in Cloudflare.
 - Images with SBOM and provenance, scanned with Trivy, signed with cosign.
 - `SECURITY.md`, issue templates, Dependabot for Docker and GitHub Actions.
 
+[1.2.0]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.13...v1.2.0
 [1.1.13]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.12...v1.1.13
 [1.1.12]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.11...v1.1.12
 [1.1.11]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.10...v1.1.11
