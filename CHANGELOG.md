@@ -5,6 +5,32 @@ All notable changes to this project are listed here. Versions follow
 upgrading (a changed volume, a renamed setting) only comes with a new major
 version.
 
+## [1.2.0] - 2026-12-22
+
+### Security
+- The private key is never readable for others while it is taken over from
+  `/certs`.
+- The `cosign verify` pattern in SECURITY.md is anchored.
+
+### Added
+- Unraid template: field "Port (bridge only)", 6443. With the network type
+  bridge the endpoint was not reachable.
+
+### Fixed
+- If `cert.crt` and `cert.key` are links to missing files (a volume that isn't
+  mounted, for example), the container stops with an error instead of creating
+  a certificate with a new fingerprint. An existing certificate is never
+  replaced.
+- A mounted `/certs` without a certificate is named in the log with a warning
+  before a new one is created.
+- A valid key pair in a read-only `/config/keys` works.
+- Key pairs in DER format stop the start with a message that nginx needs PEM.
+  nginx could not start with them before either.
+- The health check no longer depends on the HTTP answer, so changing it in the
+  nginx site doesn't make the container unhealthy.
+- nginx's default site can't come back on port 80 with a package upgrade in
+  the build.
+
 ## [1.1.13] - 2026-12-20
 
 ### Changed

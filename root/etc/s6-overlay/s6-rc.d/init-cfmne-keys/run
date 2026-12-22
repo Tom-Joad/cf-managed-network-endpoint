@@ -27,16 +27,21 @@ die() {
 
 fp_of() { openssl x509 -in "$1" -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2; }
 
-# True when the key belongs to the certificate (same public key).
+# True when the key belongs to the certificate (same public key). Both must be
+# PEM: openssl reads DER as well, nginx doesn't.
 same_pair() {
     local pub
-    pub=$(openssl x509 -in "$1" -noout -pubkey 2>/dev/null) || return 1
-    [[ -n ${pub} && ${pub} == "$(openssl pkey -in "$2" -pubout 2>/dev/null)" ]]
+    pub=$(openssl x509 -inform PEM -in "$1" -noout -pubkey 2>/dev/null) || return 1
+    [[ -n ${pub} && ${pub} == "$(openssl pkey -inform PEM -in "$2" -pubout 2>/dev/null)" ]]
 }
+
+# True when something is at that path, also a link to a missing file: that is
+# a volume that isn't mounted, not a first start.
+present() { [[ -e $1 || -L $1 ]]; }
 
 # nginx logs errors to stderr (the container log), not to files in /config
 # that nothing rotates. The access log is dropped: WARP clients only do the TLS
-# handshake, so it would hold nothing but the health check's request every 30 s.
+# handshake, as the health check does, so there is nothing to log.
 # The directives are changed in nginx.conf itself. Links from the log files to
 # /dev/null and /dev/stderr (version 1.0.13) don't work: the base image's
 # `lsiown -R /config/log` follows them and hands /dev/null to abc.
@@ -63,7 +68,7 @@ mkdir -p "${KEYS}" || die "could not create ${KEYS}"
 # is in place and the new certificate is still here, the move is finished below.
 NEW_CRT="${KEYS}/.cfmne-new.crt"
 NEW_KEY="${KEYS}/.cfmne-new.key"
-if [[ -f ${KEY} && ! -e ${CERT} && -s ${NEW_CRT} ]] && same_pair "${NEW_CRT}" "${KEY}"; then
+if [[ -f ${KEY} && -s ${NEW_CRT} ]] && ! present "${CERT}" && same_pair "${NEW_CRT}" "${KEY}"; then
     log "Finishing an interrupted start: moving the new certificate into place"
     mv -f "${NEW_CRT}" "${CERT}" || die "could not move ${NEW_CRT} to ${CERT}"
 fi
@@ -71,7 +76,7 @@ rm -f "${NEW_CRT}" "${NEW_KEY}"
 
 # Moves a complete, matching pair from the temporary names into place.
 install_pair() {
-    same_pair "${NEW_CRT}" "${NEW_KEY}" || die "the new certificate and key do not belong together"
+    same_pair "${NEW_CRT}" "${NEW_KEY}" || die "the new certificate and key do not belong together or are not PEM files"
     mv -f "${NEW_KEY}" "${KEY}" || die "could not move the key to ${KEY}"
     mv -f "${NEW_CRT}" "${CERT}" || die "could not move the certificate to ${CERT}"
 }
@@ -90,9 +95,13 @@ if [[ -f ${CERT} && -f ${KEY} ]]; then
             warn "To use the one from ${OLD} instead, see \"Switching to another certificate\" in the README."
         fi
     fi
-elif [[ -f ${CERT} || -f ${KEY} ]]; then
-    [[ -f ${CERT} ]] && MISSING=cert.key || MISSING=cert.crt
-    log "ERROR: ${KEYS} holds only one of cert.crt/cert.key (${MISSING} is missing)." >&2
+elif present "${CERT}" || present "${KEY}"; then
+    if ! present "${CERT}" || ! present "${KEY}"; then
+        present "${CERT}" && MISSING=cert.key || MISSING=cert.crt
+        log "ERROR: ${KEYS} holds only one of cert.crt/cert.key (${MISSING} is missing)." >&2
+    else
+        log "ERROR: cert.crt or cert.key in ${KEYS} is a link to a missing file or not a file." >&2
+    fi
     log "Check the volume or restore it from backup. No new certificate is" >&2
     log "created on purpose: it would change the fingerprint. To accept a new" >&2
     log "fingerprint, delete the remaining file and start again." >&2
@@ -100,14 +109,25 @@ elif [[ -f ${CERT} || -f ${KEY} ]]; then
 elif [[ -f ${OLD}/cert.pem && -f ${OLD}/key.pem ]]; then
     log "Taking over the certificate from ${OLD} (same fingerprint as before)"
     cp "${OLD}/cert.pem" "${NEW_CRT}" || die "could not copy ${OLD}/cert.pem to ${NEW_CRT}"
-    cp "${OLD}/key.pem" "${NEW_KEY}" || die "could not copy ${OLD}/key.pem to ${NEW_KEY}"
+    # The copy must not be readable by others, not even until the chmod below.
+    (umask 077 && cp "${OLD}/key.pem" "${NEW_KEY}") || die "could not copy ${OLD}/key.pem to ${NEW_KEY}"
     install_pair
-elif [[ -f ${OLD}/cert.pem || -f ${OLD}/key.pem ]]; then
-    log "ERROR: ${OLD} holds only one of cert.pem/key.pem." >&2
+elif present "${OLD}/cert.pem" || present "${OLD}/key.pem"; then
+    if ! present "${OLD}/cert.pem" || ! present "${OLD}/key.pem"; then
+        log "ERROR: ${OLD} holds only one of cert.pem/key.pem." >&2
+    else
+        log "ERROR: cert.pem or key.pem in ${OLD} is a link to a missing file or not a file." >&2
+    fi
     log "Check the volume or restore it from backup. No new certificate is" >&2
     log "created on purpose: it would change the fingerprint." >&2
     exit 1
 else
+    # The image has no such folder: it was mounted, so a certificate was
+    # expected in it.
+    if [[ -d ${OLD} ]]; then
+        warn "${OLD} exists but holds no cert.pem and key.pem: a NEW certificate with a new fingerprint is created."
+        warn "If ${OLD} should have held the old one, check the path and see \"Switching to another certificate\" in the README."
+    fi
     log "No certificate found: creating one (CN=${CN}, RSA 2048, 3650 days)"
     # openssl prints progress dots to stderr: keep them out of the log unless it fails.
     GEN=$(umask 077 && openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
@@ -119,11 +139,12 @@ fi
 # The pair must exist now, however it got here (a failed cp or openssl may
 # leave half of it or nothing).
 [[ -s ${CERT} && -s ${KEY} ]] || die "could not create the key pair in ${KEYS}: cert.crt or cert.key is missing or empty"
-same_pair "${CERT}" "${KEY}" || die "${KEY} does not belong to ${CERT}: nginx would not start with them"
+same_pair "${CERT}" "${KEY}" || die "${KEY} does not belong to ${CERT} or one of them is not a PEM file: nginx would not start with them"
 
-chmod 600 "${KEY}" || die "could not set the mode of ${KEY}"
-chmod 644 "${CERT}" || die "could not set the mode of ${CERT}"
-lsiown -R abc:abc "${KEYS}" || die "could not change the owner of ${KEYS}"
+# nginx reads the pair as root, so a read-only mount or a share without Unix
+# permissions is no reason to stop.
+{ chmod 600 "${KEY}" && chmod 644 "${CERT}" && lsiown -R abc:abc "${KEYS}"; } \
+    || warn "could not set the owner and mode of the key pair in ${KEYS} (read-only?): using it as it is"
 
 FP_COLON=$(fp_of "${CERT}")
 [[ -n ${FP_COLON} ]] || die "could not read the fingerprint of ${CERT}"

@@ -25,8 +25,8 @@ Network detection breaks silently when the fingerprint changes. Therefore:
 - **Never delete the volume.** The next start would create a new certificate
   with a new fingerprint, and Cloudflare would need the new value. Include the
   appdata folder in your backups.
-- If only *one* of the two files exists, the container aborts with an error
-  instead of silently creating a new pair.
+- If only *one* of the two files exists, or they are links to missing files,
+  the container aborts with an error instead of silently creating a new pair.
 - New files are written under temporary names and moved into place, so a start
   that is stopped half-way never leaves half a pair.
 - The health check verifies that nginx serves the certificate in
@@ -153,7 +153,9 @@ file as in Option A.
 without a `br0` bridge (other interface names, or "Host access to custom
 networks" and VLANs not set up) Unraid shows the network as "none" and the
 container has no connectivity. Pick your VLAN interface (`br0.<VLAN-ID>`) or
-bridge in the container's *Network Type* before the first start.
+bridge in the container's *Network Type* before the first start. With bridge
+the endpoint is reached at the IP of the Unraid host; the template publishes
+port 6443 for that.
 
 **Option A, Unraid template:** copy
 [unraid/cf-managed-network-endpoint.xml](unraid/cf-managed-network-endpoint.xml)
@@ -190,6 +192,8 @@ the new `/config` for the first start:
 
 If `/config/keys` is empty, the certificate is copied over once and the log
 shows the same fingerprint as before. Compare it with the value in Cloudflare.
+If `/certs` holds no `cert.pem` and `key.pem` (a wrong path, for example), a
+new pair is created and the log shows a `WARNING`.
 Afterwards `/certs` can be removed. The container never modifies the old
 folder, and it still holds the private key: **delete it yourself once the
 takeover worked** (in the example above the `certs` folder inside the appdata
@@ -206,7 +210,7 @@ A new certificate means a new fingerprint, which you enter in Cloudflare.
 1. Stop the container.
 2. In `/config/keys`, delete `cert.crt` and `cert.key` (or move them away as a
    backup). To use your own pair, put it there as `cert.crt` and `cert.key`
-   instead. To use an old pair from `/certs`, keep `/certs` mounted.
+   (PEM format) instead. To use an old pair from `/certs`, keep `/certs` mounted.
 3. Start the container. With nothing in `/config/keys` it takes over `/certs`
    or creates a new pair. Read the fingerprint from the log and update the
    managed network in Cloudflare.
@@ -252,9 +256,9 @@ docker logs cfmne-test                       # fingerprint
 CI ([.github/workflows/build-and-push.yml](.github/workflows/build-and-push.yml))
 runs the smoke test and `gitleaks` on every push and pull request. For `v*`
 tags it builds a multi-arch image (`linux/amd64`, `linux/arm64`) with SBOM and
-provenance, scans it with Trivy, signs it with cosign and pushes it to
-`ghcr.io/tom-joad/cf-managed-network-endpoint` (tags: `latest`, `sha-…`,
-semver).
+provenance, pushes it to `ghcr.io/tom-joad/cf-managed-network-endpoint` (tags:
+`latest`, `sha-…`, semver), signs it with cosign and scans it with Trivy
+(report only). A manual run on `main` publishes `sha-…` only.
 
 See [SECURITY.md](SECURITY.md) to report a vulnerability and
 [CHANGELOG.md](CHANGELOG.md) for changes.

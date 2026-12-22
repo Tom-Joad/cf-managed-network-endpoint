@@ -2,13 +2,12 @@
 # Health check: nginx answers on 6443 and serves the certificate of the key pair
 # in /config/keys. A running nginx alone isn't enough: after the files in
 # /config/keys were replaced it keeps serving the old certificate (and
-# fingerprint) until it is restarted.
+# fingerprint) until it is restarted. The HTTP answer isn't checked: it doesn't
+# matter to Cloudflare and may be changed in the nginx site.
 set -o pipefail
 
 CERT=/config/keys/cert.crt
 KEY=/config/keys/cert.key
-
-curl -fsk --max-time 2 https://127.0.0.1:6443/ >/dev/null || exit 1
 
 fp() { openssl x509 -noout -fingerprint -sha256 | cut -d= -f2; }
 

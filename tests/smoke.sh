@@ -74,6 +74,15 @@ logged_fp() {
 
 in_log() { local out; out=$(docker logs "$NAME" 2>&1); grep -qE -- "$1" <<<"$out"; }
 
+# Starts the image with arguments under which it must stop by itself.
+start_fails() { # extra docker args
+    docker rm -f "$NAME" >/dev/null 2>&1 || true
+    docker run -d --name "$NAME" -e PUID="$PUID" -e PGID="$PGID" "$@" "$IMAGE" >/dev/null \
+        || fail "docker run failed"
+    wait_exited
+    [[ $(docker inspect -f '{{.State.Status}}' "$NAME") != running ]] || fail "the container started"
+}
+
 mkdir -p "$WORK/config"
 
 echo "== first start: certificate is created"
@@ -103,7 +112,7 @@ docker exec "$NAME" grep -qE '^\s*access_log\s+off;' /config/nginx/nginx.conf ||
 [[ -z $(docker exec "$NAME" find /config/log/nginx -type l) ]] || fail "links in /config/log/nginx"
 [[ $(docker exec "$NAME" stat -c '%U %a' /dev/null) == "root 666" ]] || fail "/dev/null ownership or mode changed"
 # Only 6443 listens (the image declares 80/443 as inherited EXPOSE metadata).
-if docker exec "$NAME" curl -sk --max-time 3 https://127.0.0.1:80/ >/dev/null 2>&1; then fail "80 answers"; fi
+if docker exec "$NAME" curl -s --max-time 3 http://127.0.0.1:80/ >/dev/null 2>&1; then fail "80 answers"; fi
 # No PHP leftovers from the base image's init step.
 [[ -z $(docker exec "$NAME" find /config/php -type f 2>/dev/null) ]] || fail "PHP files were created in /config/php"
 # The init messages carry timestamps and the certificate's end date is logged.
@@ -119,6 +128,13 @@ docker exec "$NAME" sh -c 'openssl req -x509 -newkey rsa:2048 -nodes -days 1 -su
 if docker exec "$NAME" /usr/local/bin/cfmne-healthcheck 2>/dev/null; then fail "health check ignores a certificate that differs from the one served"; fi
 docker exec "$NAME" cp /tmp/cert.orig /config/keys/cert.crt
 docker exec "$NAME" /usr/local/bin/cfmne-healthcheck || fail "health check fails after restoring the certificate"
+docker exec "$NAME" sed -i 's/return 200/return 404/' /config/nginx/site-confs/default.conf
+docker restart "$NAME" >/dev/null
+read_port
+[[ $(served_fp) == "$FP" ]] || fail "not serving after the change of the answer"
+docker exec "$NAME" /usr/local/bin/cfmne-healthcheck || fail "health check fails when the HTTP answer was changed"
+docker exec "$NAME" sed -i 's/return 404/return 200/' /config/nginx/site-confs/default.conf
+
 echo "== restart keeps the fingerprint"
 docker restart "$NAME" >/dev/null
 read_port
@@ -205,5 +221,37 @@ start -v "$WORK/config5:/config"
 in_log 'Finishing an interrupted start' || fail "no message about the interrupted start"
 [[ -z $(find "$WORK/config5/log/nginx" -type l) ]] || fail "the links of 1.0.13 were not removed"
 [[ $(docker exec "$NAME" stat -c '%U %a' /dev/null) == "root 666" ]] || fail "/dev/null ownership or mode changed after an upgrade"
+
+echo "== links to missing files are no first start: no new pair"
+mkdir -p "$WORK/config6/keys" "$WORK/config7" "$WORK/deadold"
+ln -s /missing/cert.crt "$WORK/config6/keys/cert.crt"
+ln -s /missing/cert.key "$WORK/config6/keys/cert.key"
+start_fails -v "$WORK/config6:/config"
+in_log 'in /config/keys is a link to a missing file' || fail "no error about the dead links"
+[[ -L $WORK/config6/keys/cert.key ]] || fail "the link was replaced"
+ln -s /missing/cert.pem "$WORK/deadold/cert.pem"
+ln -s /missing/key.pem "$WORK/deadold/key.pem"
+start_fails -v "$WORK/config7:/config" -v "$WORK/deadold:/certs:ro"
+in_log 'in /certs is a link to a missing file' || fail "no error about the dead links in /certs"
+[[ ! -e $WORK/config7/keys/cert.key ]] || fail "a key was created"
+
+echo "== an empty /certs: a new pair, but with a warning"
+mkdir -p "$WORK/config8" "$WORK/emptyold"
+start -v "$WORK/config8:/config" -v "$WORK/emptyold:/certs:ro"
+in_log 'WARNING: /certs exists but holds no cert.pem' || fail "no warning about the empty /certs"
+
+echo "== an existing pair in a read-only /config/keys is used"
+mkdir -p "$WORK/config9"
+start -v "$WORK/config9:/config" -v "$WORK/config2/keys:/config/keys:ro"
+[[ $(served_fp) == "$OLD_FP" ]] || fail "the read-only pair is not served"
+in_log 'WARNING: could not set the owner and mode' || fail "no warning about the read-only pair"
+
+echo "== DER files stop the start with a message about PEM and stay untouched"
+mkdir -p "$WORK/config10/keys"
+openssl x509 -in "$WORK/old/cert.pem" -outform DER -out "$WORK/config10/keys/cert.crt"
+openssl pkey -in "$WORK/old/key.pem" -outform DER -out "$WORK/config10/keys/cert.key"
+start_fails -v "$WORK/config10:/config"
+in_log 'is not a PEM file' || fail "no error about the DER files"
+openssl x509 -in "$WORK/old/cert.pem" -outform DER | cmp -s - "$WORK/config10/keys/cert.crt" || fail "the certificate was changed"
 
 echo "OK"
