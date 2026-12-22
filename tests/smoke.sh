@@ -228,4 +228,9 @@ start_fails -v "$WORK/config7:/config" -v "$WORK/deadold:/certs:ro"
 in_log 'in /certs is a link to a missing file' || fail "no error about the dead links in /certs"
 [[ ! -e $WORK/config7/keys/cert.key ]] || fail "a key was created"
 
+echo "== an empty /certs: a new pair, but with a warning"
+mkdir -p "$WORK/config8" "$WORK/emptyold"
+start -v "$WORK/config8:/config" -v "$WORK/emptyold:/certs:ro"
+in_log 'WARNING: /certs exists but holds no cert.pem' || fail "no warning about the empty /certs"
+
 echo "OK"

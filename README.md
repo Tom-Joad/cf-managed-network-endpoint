@@ -190,6 +190,8 @@ the new `/config` for the first start:
 
 If `/config/keys` is empty, the certificate is copied over once and the log
 shows the same fingerprint as before. Compare it with the value in Cloudflare.
+If `/certs` holds no `cert.pem` and `key.pem` (a wrong path, for example), a
+new pair is created and the log shows a `WARNING`.
 Afterwards `/certs` can be removed. The container never modifies the old
 folder, and it still holds the private key: **delete it yourself once the
 takeover worked** (in the example above the `certs` folder inside the appdata

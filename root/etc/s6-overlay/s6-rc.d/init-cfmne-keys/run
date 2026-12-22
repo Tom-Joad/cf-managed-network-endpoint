@@ -120,6 +120,12 @@ elif present "${OLD}/cert.pem" || present "${OLD}/key.pem"; then
     log "created on purpose: it would change the fingerprint." >&2
     exit 1
 else
+    # The image has no such folder: it was mounted, so a certificate was
+    # expected in it.
+    if [[ -d ${OLD} ]]; then
+        warn "${OLD} exists but holds no cert.pem and key.pem: a NEW certificate with a new fingerprint is created."
+        warn "If ${OLD} should have held the old one, check the path and see \"Switching to another certificate\" in the README."
+    fi
     log "No certificate found: creating one (CN=${CN}, RSA 2048, 3650 days)"
     # openssl prints progress dots to stderr: keep them out of the log unless it fails.
     GEN=$(umask 077 && openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
