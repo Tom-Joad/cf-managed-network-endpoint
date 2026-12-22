@@ -233,4 +233,10 @@ mkdir -p "$WORK/config8" "$WORK/emptyold"
 start -v "$WORK/config8:/config" -v "$WORK/emptyold:/certs:ro"
 in_log 'WARNING: /certs exists but holds no cert.pem' || fail "no warning about the empty /certs"
 
+echo "== an existing pair in a read-only /config/keys is used"
+mkdir -p "$WORK/config9"
+start -v "$WORK/config9:/config" -v "$WORK/config2/keys:/config/keys:ro"
+[[ $(served_fp) == "$OLD_FP" ]] || fail "the read-only pair is not served"
+in_log 'WARNING: could not set the owner and mode' || fail "no warning about the read-only pair"
+
 echo "OK"

@@ -139,9 +139,10 @@ fi
 [[ -s ${CERT} && -s ${KEY} ]] || die "could not create the key pair in ${KEYS}: cert.crt or cert.key is missing or empty"
 same_pair "${CERT}" "${KEY}" || die "${KEY} does not belong to ${CERT}: nginx would not start with them"
 
-chmod 600 "${KEY}" || die "could not set the mode of ${KEY}"
-chmod 644 "${CERT}" || die "could not set the mode of ${CERT}"
-lsiown -R abc:abc "${KEYS}" || die "could not change the owner of ${KEYS}"
+# nginx reads the pair as root, so a read-only mount or a share without Unix
+# permissions is no reason to stop.
+{ chmod 600 "${KEY}" && chmod 644 "${CERT}" && lsiown -R abc:abc "${KEYS}"; } \
+    || warn "could not set the owner and mode of the key pair in ${KEYS} (read-only?): using it as it is"
 
 FP_COLON=$(fp_of "${CERT}")
 [[ -n ${FP_COLON} ]] || die "could not read the fingerprint of ${CERT}"
