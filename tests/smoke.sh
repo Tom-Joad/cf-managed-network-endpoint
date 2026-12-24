@@ -13,7 +13,7 @@ WORK=$(mktemp -d)
 NAME=cfmne-smoke-$$
 # A start that fails early leaves root-owned files in /config: remove them
 # through a container (the runner's user can't).
-trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true
+trap 'docker rm -fv "$NAME" >/dev/null 2>&1 || true
       docker run --rm --entrypoint sh -v "$WORK:/w" "$IMAGE" -c "rm -rf /w/*" >/dev/null 2>&1 || true
       rm -rf "$WORK"' EXIT
 
@@ -21,7 +21,7 @@ fail() { echo "FAIL: $*" >&2; docker logs "$NAME" >&2 || true; exit 1; }
 
 # Docker picks a free host port; PORT is read back after the start.
 start() { # extra docker args
-    docker rm -f "$NAME" >/dev/null 2>&1 || true
+    docker rm -fv "$NAME" >/dev/null 2>&1 || true
     docker run -d --name "$NAME" -p 127.0.0.1::6443 \
         -e PUID="$PUID" -e PGID="$PGID" "$@" "$IMAGE" >/dev/null \
         || fail "docker run failed"
@@ -76,7 +76,7 @@ in_log() { local out; out=$(docker logs "$NAME" 2>&1); grep -qE -- "$1" <<<"$out
 
 # Starts the image with arguments under which it must stop by itself.
 start_fails() { # extra docker args
-    docker rm -f "$NAME" >/dev/null 2>&1 || true
+    docker rm -fv "$NAME" >/dev/null 2>&1 || true
     docker run -d --name "$NAME" -e PUID="$PUID" -e PGID="$PGID" "$@" "$IMAGE" >/dev/null \
         || fail "docker run failed"
     wait_exited
@@ -146,7 +146,7 @@ start -v "$WORK/config:/config"
 [[ $(served_fp) == "$FP" ]] || fail "fingerprint changed after a recreate"
 
 echo "== only one of the two files: the container must not create a new pair"
-docker rm -f "$NAME" >/dev/null
+docker rm -fv "$NAME" >/dev/null
 rm "$WORK/config/keys/cert.crt"
 docker run -d --name "$NAME" -e PUID="$PUID" -e PGID="$PGID" -v "$WORK/config:/config" "$IMAGE" >/dev/null \
     || fail "docker run failed"
@@ -159,7 +159,7 @@ grep -q 'holds only one of' <<<"$LOG" || fail "no error about the missing file"
 [[ ! -f $WORK/config/keys/cert.crt ]] || fail "a new certificate was created"
 
 echo "== key pair can't be created: the key step must stop with its own error"
-docker rm -f "$NAME" >/dev/null
+docker rm -fv "$NAME" >/dev/null
 mkdir -p "$WORK/config3" "$WORK/emptykeys"
 docker run -d --name "$NAME" -e PUID="$PUID" -e PGID="$PGID" \
     -v "$WORK/config3:/config" -v "$WORK/emptykeys:/config/keys:ro" "$IMAGE" >/dev/null \
@@ -198,7 +198,7 @@ in_log "ignored .*$OTHER_FP" || fail "the warning lacks the fingerprint of /cert
 in_log "in use .*$OLD_FP" || fail "the warning lacks the fingerprint in use"
 
 echo "== only one of the two files in /certs: the container must not create a new pair"
-docker rm -f "$NAME" >/dev/null
+docker rm -fv "$NAME" >/dev/null
 mkdir -p "$WORK/config4" "$WORK/halfold"
 cp "$WORK/old/cert.pem" "$WORK/halfold/cert.pem"
 docker run -d --name "$NAME" -e PUID="$PUID" -e PGID="$PGID" -v "$WORK/config4:/config" -v "$WORK/halfold:/certs:ro" "$IMAGE" >/dev/null \
@@ -209,7 +209,7 @@ in_log '/certs holds only one of' || fail "no error about the half pair in /cert
 [[ ! -e $WORK/config4/keys/cert.key ]] || fail "a key was created"
 
 echo "== a start aborted between the two moves is finished on the next start"
-docker rm -f "$NAME" >/dev/null
+docker rm -fv "$NAME" >/dev/null
 mkdir -p "$WORK/config5/keys" "$WORK/config5/log/nginx"
 # Links as 1.0.13 left them: they are removed, and nginx.conf takes over.
 ln -s /dev/null "$WORK/config5/log/nginx/access.log"
