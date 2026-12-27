@@ -5,6 +5,12 @@ All notable changes to this project are listed here. Versions follow
 upgrading (a changed volume, a renamed setting) only comes with a new major
 version.
 
+## [1.2.1] - 2026-12-27
+
+### Changed
+- Updated dependencies:
+  - linuxserver/baseimage-alpine-nginx from `d72df6c` to `3e4a912`
+
 ## [1.2.0] - 2026-12-22
 
 ### Security
@@ -307,6 +313,7 @@ you have in Cloudflare.
 - Images with SBOM and provenance, scanned with Trivy, signed with cosign.
 - `SECURITY.md`, issue templates, Dependabot for Docker and GitHub Actions.
 
+[1.2.1]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.13...v1.2.0
 [1.1.13]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.12...v1.1.13
 [1.1.12]: https://github.com/Tom-Joad/cf-managed-network-endpoint/compare/v1.1.11...v1.1.12
